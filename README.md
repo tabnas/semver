@@ -4,6 +4,7 @@
 [![npm](https://tabnas.github.io/status/badges/semver-npm.svg)](https://www.npmjs.com/package/@tabnas/semver)
 [![CI](https://github.com/tabnas/semver/actions/workflows/ci.yml/badge.svg)](https://github.com/tabnas/semver/actions/workflows/ci.yml)
 [![go](https://tabnas.github.io/status/badges/semver-go.svg)](https://pkg.go.dev/github.com/tabnas/semver/go)
+[![crates.io](https://tabnas.github.io/status/badges/semver-crate.svg)](https://crates.io/crates/tabnas-semver)
 [![tabnas standard](https://tabnas.github.io/status/badges/semver-standard.svg)](https://tabnas.github.io/status/)
 <!-- /tabnas-badges -->
 
