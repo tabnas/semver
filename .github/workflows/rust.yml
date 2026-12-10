@@ -64,27 +64,7 @@ jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
-      # Checked out into a NAMED directory. rs/Cargo.toml takes the
-      # engine as `path = "../../parser/rs"`, which resolves relative to
-      # rs/, so it has to sit beside this checkout rather than inside it.
-      # A bare `actions/checkout` into the workspace root leaves nowhere
-      # for a sibling to go.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          path: semver
-
-      # Sibling main branches, not releases: this is the only resolution
-      # the path dependencies have. No `abnf` or `bnf`: the crate embeds
-      # the grammar already compiled (semver-grammar.json), so the ABNF
-      # compiler is no dependency of it in any table. `support` carries the
-      # shared fixture runner and `debug` the introspection plugin the
-      # composition test installs beside the grammar; both are
-      # dev-dependencies.
-      - name: Clone the sibling crates
-        run: |
-          git clone --depth 1 https://github.com/tabnas/parser.git parser
-          git clone --depth 1 https://github.com/tabnas/support.git support
-          git clone --depth 1 https://github.com/tabnas/debug.git debug
 
       # Pinned to the MSRV in rs/Cargo.toml rather than to `stable`, so
       # this fails on a change that needs a newer compiler instead of
@@ -105,6 +85,8 @@ jobs:
           rustup default 1.85
 
       # Everything lives in the script so this file and a contributor's
-      # local run cannot say different things.
+      # local run cannot say different things. Every dependency comes from
+      # crates.io, at the version rs/Cargo.lock records, as a consumer of
+      # the crate gets it: no other repository is cloned.
       - name: Rust gate
-        run: semver/ci/rust/run.sh
+        run: ci/rust/run.sh

@@ -155,13 +155,11 @@ dependents: `tabnas_semver` alone does not put `tabnas::Tabnas` or
 `tabnas::Value` in scope, and the examples above that name them would not
 resolve. Only `SemverError` is re-exported.
 
-In this repository, `Cargo.toml` does not take the engine from crates.io:
-it names a sibling checkout of `https://github.com/tabnas/parser` by path,
-and the release workflow swaps that path for a crates.io version when it
-publishes this crate. The test suite additionally
-needs `https://github.com/tabnas/support` beside the repository, for the
-shared fixture runner, and `https://github.com/tabnas/debug`, for the
-composition test that layers the introspection plugin on the grammar.
+In this repository, `Cargo.toml` takes the engine from crates.io in the
+same way, and the test suite takes two more crates from crates.io as
+dev-dependencies: `tabnas-support`, for the shared fixture runner, and
+`tabnas-debug`, for the composition test that layers the introspection
+plugin on the grammar.
 
 ## Differences from the canonical TypeScript
 
@@ -197,15 +195,16 @@ publishes, hold all three runtimes to it.
 
 ## Build and test
 
-The engine, the fixture runner and the debug plugin are path
-dependencies on sibling checkouts, so there is nothing to fetch:
+The engine, the fixture runner, and the debug plugin come from
+crates.io, at the versions `Cargo.lock` records, so the suite runs with
+nothing checked out beside this repository:
 
 ```bash
 cargo test --all-targets && cargo test --doc
 ```
 
 Or, from the repository root, `make test-rs`. For what CI would say,
-including formatting, clippy and the lockfile check, run
+including formatting, clippy and `--locked` on every cargo command, run
 `ci/rust/run.sh`.
 
 The suite runs every shared `../test/spec/*.tsv` fixture through the

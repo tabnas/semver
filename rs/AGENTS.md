@@ -30,11 +30,12 @@ result differs from the canonical one.
 
 Crate `tabnas-semver`, library `tabnas_semver`. The engine (`tabnas`),
 the fixture runner (`tabnas-support`, dev only) and the introspection
-plugin (`tabnas-debug`, dev only) are **path dependencies on sibling
-checkouts** (`../../parser/rs`, `../../support/rs`, `../../debug/rs`).
-The ABNF compiler is not a dependency in any table: the grammar arrives
-compiled, in `semver-grammar.json`, so neither `tabnas-abnf` nor
-`tabnas-bnf` has to be on disk to build or test the crate.
+plugin (`tabnas-debug`, dev only) come **from crates.io**, at the
+versions `Cargo.lock` records; until 10 December 2026 they were path
+dependencies on sibling checkouts. The ABNF compiler is not a dependency
+in any table: the grammar arrives compiled, in `semver-grammar.json`, so
+neither `tabnas-abnf` nor `tabnas-bnf` is needed to build or test the
+crate.
 
 ```bash
 cargo build --all-targets
@@ -44,8 +45,8 @@ cargo fmt
 ```
 
 `make test-rs` from the repository root is the fast loop;
-`ci/rust/run.sh` is the full gate and adds `fmt --check`, the lockfile
-check and the MSRV pin.
+`ci/rust/run.sh` is the full gate and adds `fmt --check`, `--locked` on
+every cargo command and the MSRV pin.
 
 ## How the plugin is built
 

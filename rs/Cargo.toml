@@ -17,26 +17,27 @@ name = "tabnas_semver"
 path = "src/lib.rs"
 
 [dependencies]
-# The engine is consumed as a SIBLING CHECKOUT, the standard tabnas
-# development model: clone https://github.com/tabnas/parser next to this
-# repo. It is the crate's only tabnas dependency. The ABNF compiler is
+# The engine, as published on crates.io as tabnas-parser. Every
+# dependency names a published version, never a path to a checkout
+# beside this one: the crate is built and tested against what a consumer
+# gets. It is the crate's only tabnas dependency. The ABNF compiler is
 # not one, in any table: the grammar is compiled at build time, by the
 # TypeScript toolchain (`npm run gen-grammar`), into
 # semver-grammar.json, which src/lib.rs embeds.
-tabnas = { package = "tabnas-parser", path = "../../parser/rs" }
+tabnas = { package = "tabnas-parser", version = "0.12.22" }
 indexmap = "2"
 serde_json = { version = "1.0", features = ["preserve_order"] }
 
 [dev-dependencies]
 # The shared fixture loader, runner and divergence register: one loader in
 # three languages, so the rows mean the same thing in every runtime.
-tabnas-support = { path = "../../support/rs", features = ["serde_json"] }
+tabnas-support = { version = "0.3.9", features = ["serde_json"] }
 # The oracle suite grades the plugin against the regular expression
 # semver.org publishes. Tests only: the plugin itself installs a grammar
 # and matches no patterns of its own.
 regex = "1.10"
 # The introspection plugin, for the composition test that mirrors
 # `ts/test/debug-model.test.ts`: the semver grammar layered with the
-# debug plugin, and the structured model of the installed rule set. A
-# third sibling checkout, tests only.
-tabnas-debug = { path = "../../debug/rs" }
+# debug plugin, and the structured model of the installed rule set. From
+# crates.io too, tests only.
+tabnas-debug = "0.3.13"
