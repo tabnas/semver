@@ -28,8 +28,8 @@ test-go:
 clean-go:
 	cd ../go && go clean -cache
 
-# Rust. The engine, the ABNF compiler and the fixture runner are path
-# dependencies on sibling checkouts, so there is nothing to fetch.
+# Rust. The engine, the fixture runner and the debug plugin come from
+# crates.io, at the versions ../rs/Cargo.lock records.
 # `--all-targets` does NOT include doctests, and ../rs/README.md is
 # doctested, so the doc run is a second command rather than a flag.
 build-rs:

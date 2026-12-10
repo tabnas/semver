@@ -55,6 +55,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## What this project is
 
 `@tabnas/semver` is a **grammar plugin** that parses
@@ -156,7 +180,7 @@ all of them.
 | [`semver-grammar.json`](semver-grammar.json) | **Generated, never edited**: the grammar compiled by `@tabnas/abnf` into the engine's serialized rule set, by [`ts/gen-grammar.js`](ts/gen-grammar.js) (`npm run gen-grammar`). Each port installs a byte-identical copy: `ts/src/semver-grammar.json`, `go/semver-grammar.json`, `rs/semver-grammar.json`. See [The compiled grammar](#the-compiled-grammar). |
 | [`ts/`](ts/) | **Canonical** TypeScript implementation — the `@tabnas/semver` package. Plugin in `src/semver.ts`. Peer-depends on `@tabnas/parser` alone; `@tabnas/abnf` is a devDependency, for `gen-grammar.js` and its staleness test. No CLI. |
 | [`go/`](go/) | Go port — `github.com/tabnas/semver/go` (`const VERSION` in `go/semver.go`). Plugin `Semver` plus `Make` / `Parse` / `Compare` / `Format`. Requires the published engine and, for its tests, `github.com/tabnas/support/go` (no `replace` directive); no ABNF compiler. |
-| [`rs/`](rs/) | Rust port — crate `tabnas-semver`, library `tabnas_semver` (`pub const VERSION` in `rs/src/lib.rs`). `semver` / `plugin` / `make` / `make_with` / `parse` / `compare` / `format`. Takes the engine as a PATH dependency on a sibling checkout, plus `tabnas-support` and `tabnas-debug` for the tests; no ABNF compiler. See [`rs/AGENTS.md`](rs/AGENTS.md). |
+| [`rs/`](rs/) | Rust port — crate `tabnas-semver`, library `tabnas_semver` (`pub const VERSION` in `rs/src/lib.rs`). `semver` / `plugin` / `make` / `make_with` / `parse` / `compare` / `format`. Takes the engine from crates.io, plus `tabnas-support` and `tabnas-debug` for the tests; no ABNF compiler. See [`rs/AGENTS.md`](rs/AGENTS.md). |
 | [`alchemy/render.alc`](alchemy/render.alc) | **Semantic Versioning's render**, an [alchemy](https://github.com/tabnas/alchemy) library whose entry point `semver-render` writes a version's events, the tree the reader builds, as its text, `major.minor.patch[-prerelease][+build]`, once the version has ended, so a tree that is not a version writes nothing before it fails. A prerelease or build given as one string is split at its dots and each identifier checked as one in a list is, and a leading zero is told by a string's characters (`is-number`), never by reading its digits as a number; [`test/spec/render.tsv`](test/spec/render.tsv) pins what every reader reads from versions it writes. Every definition is named `semver-...`. The `translate` object in [`tabnas.plugin.json`](tabnas.plugin.json) names it, says the tree has the schema `semver` and an object at its root, and lists what a written version does not keep (`loss`). |
 | [`alchemy/embed.alc`](alchemy/embed.alc) | **Semantic Versioning's embedding**, beside the render: `semver-embed` passes a plain tree that is a version through unchanged (an object whose `major`, `minor` and `patch` are whole numbers written in digits, with an optional `prerelease` and `build`, each a list of identifiers or one string of them, every identifier checked as the render checks it) and refuses any other with TARGET_VALUE_UNREPRESENTABLE, saying what a version needs, since a version has nowhere to put another tree; `semver-unembed`, its reverse, is the identity. |
 | [`ts/embed-translate.js`](ts/embed-translate.js) | Writes the manifest and both alchemy files into `ts/src/translate.ts` and copies them into `go/translate/` and `rs/translate/`, where `go:embed` and `include_str!` can reach them; `npm run embed` runs it, and so does `npm run build`, which embeds first. `translate()` hands the parts to a host in all three runtimes (`Translate()` in Go), and `ts/test/translate.test.ts`, `go/translate_test.go` and `rs/tests/translate_test.rs` fail until every copy is its file, so change a file at the root and run the embed; never edit a copy. The round trip that runs the parts needs alchemy, which this repository does not depend on, so it runs in the hosts' suites (aless, dmog). |
@@ -181,16 +205,17 @@ compiler, `@tabnas/abnf` (which itself pulls in `@tabnas/bnf`, the
 notation-neutral compiler), is a **build-time** tool here: it compiles
 `semver-grammar.abnf` into `semver-grammar.json` (see
 [The compiled grammar](#the-compiled-grammar)), and no port loads it to
-parse. The packages are published on npm and the Go module proxy; there
-are no `file:` paths and no `replace` directives.
+parse. The packages are published on npm, the Go module proxy and
+crates.io, and every port takes them as published: there are no `file:`
+paths, no `replace` directives and no Cargo `path`.
 
 - TypeScript: `@tabnas/parser` is the one `peerDependency` in
   `ts/package.json`, mirrored as a `"*"` devDependency. `@tabnas/abnf` is
   a `"*"` devDependency only, for `gen-grammar.js` and the test that holds
   the committed file to it, and `@tabnas/debug` and `@tabnas/support` are
-  dev-only too. The peer range is a floor, not the fleet's bare `">=0"`,
-  at the version `go/go.mod` requires: today `@tabnas/parser` `>=0.12.11`.
-  It moves with each release, as it does in abnf, ebnf and gbnf. Until the
+  dev-only too. The peer range is a floor, not the fleet's bare `">=0"`:
+  today `@tabnas/parser` `>=0.12.11`. Each release moves it to the version
+  `go/go.mod` then requires, as it does in abnf, ebnf and gbnf. Until the
   grammar was compiled at build time, `@tabnas/abnf` was a peer as well,
   floored the same way; the first floors, abnf `>=0.4.8` and parser
   `>=0.9.1`, were the first releases on which the whole toolchain agrees
@@ -200,8 +225,10 @@ are no `file:` paths and no `replace` directives.
   ABNF compiler: nothing in the module imports one, and
   `grammar_spec_test.go` fails if a shipped package ever depends on one.
 - Rust: the engine is the crate's one tabnas `[dependencies]` entry, and
-  `tabnas-support` and `tabnas-debug` are dev-dependencies. No ABNF
-  compiler, in any table; `rs/tests/runtime_deps_test.rs` fails if one
+  `tabnas-support` and `tabnas-debug` are dev-dependencies, all three from
+  crates.io at the versions `rs/Cargo.lock` records. Until 10 December
+  2026 the manifest took them by path from sibling checkouts, which the
+  maintainer ruled wrong that day. No ABNF compiler, in any table; `rs/tests/runtime_deps_test.rs` fails if one
   reaches a table cargo builds into the library.
 
 **The TypeScript toolchain had two defects that this plugin's oracle
@@ -258,14 +285,16 @@ repo's parity fixtures
 ([tabnas/abnf#54](https://github.com/tabnas/abnf/pull/54)).
 
 **Two dev models:**
-- *Monorepo:* clone `parser`, `bnf` and `abnf` (plus `support`, `debug`)
-  as siblings, build their TS halves, and link them into `node_modules`
-  (the admin repo's `make link`, or `ln -s ../../<dep>/ts
-  node_modules/@tabnas/<dep>`). CI does this. `bnf` and `abnf` are
-  for the TypeScript generator and its test; the Go module and the Rust
-  crate build and test without them.
 - *Isolated single-repo checkout:* `npm install` resolves everything from
-  the registry.
+  the registry, `go` from the module proxy and cargo from crates.io. CI
+  does exactly this.
+- *Linked, for local work across repositories:* clone `parser`, `bnf` and
+  `abnf` (plus `support`, `debug`) as siblings, build their TS halves, and
+  link them into `node_modules` (the admin repo's `make link`, or `ln -s
+  ../../<dep>/ts node_modules/@tabnas/<dep>`). Nothing it links is
+  committed, and a run against a link says nothing of a release. `bnf`
+  and `abnf` are for the TypeScript generator and its test; the Go module
+  and the Rust crate build and test without them.
 
 ## The compiled grammar
 
@@ -472,11 +501,12 @@ cargo test --doc           # --all-targets does NOT include doctests, and README
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-There is nothing to install: the engine, the `tabnas-support` fixture
-runner and the `tabnas-debug` plugin are path dependencies on sibling
-checkouts. The crate needs no ABNF compiler: it embeds the compiled
-grammar. `ci/rust/run.sh` from the repo root is
-the whole gate, formatting and the lockfile check included. A debug build
+There is nothing to install: cargo fetches the engine, the
+`tabnas-support` fixture runner and the `tabnas-debug` plugin from
+crates.io, at the versions `rs/Cargo.lock` records. The crate needs no
+ABNF compiler: it embeds the compiled grammar. `ci/rust/run.sh` from the
+repo root is the whole gate, formatting and `--locked` on every cargo
+command included. A debug build
 is quadratic in the length of one identifier, for a reason `rs/AGENTS.md`
 measures and records; that is why the Rust suite's long-input sizes are
 smaller than Go's.
@@ -739,7 +769,8 @@ re-dispatch.
 ### Never commit the local wiring
 
 Testing against unreleased siblings means symlinked `node_modules`,
-`replace` directives and a workspace. None of it may reach a commit, and
+`replace` directives, a workspace and a Cargo `path`. None of it may reach
+a commit, and
 `git add -A` is how it does:
 
 - `go mod edit -replace …=/abs/path` — CI reports it as `replacement
@@ -849,8 +880,8 @@ grammar is present as a rule by name, the push edges
 There is no Go equivalent of this test; the Go suite is self-contained.
 
 The Rust suite has one: `rs/tests/debug_model_test.rs` installs
-`tabnas-debug` (a path dev-dependency on `../../debug/rs`, so the test
-can never skip) beside the grammar and asserts the same facts through
+`tabnas-debug` (a dev-dependency from crates.io, so the test can never
+skip) beside the grammar and asserts the same facts through
 the structured model, `__start__` as the start rule, `Semver` in the
 plugin list, every production present as a rule, the push edges, the
 grammar's own tokens, the ABNF rendering and the JSON round trip, plus
@@ -859,25 +890,25 @@ that every default lexer reads back as off.
 ## CI
 
 `.github/workflows/ci.yml` calls the org-standard reusable workflow
-`tabnas/.github/.github/workflows/polyglot-ci.yml@main`, which clones the
-named sibling repos, builds them, links them into `node_modules` (and a
-`go.work` for Go), then runs `npm i && npm run build && npm test` and
+`tabnas/.github/.github/workflows/polyglot-ci.yml@main`, which runs
+`npm i && npm run build && npm test` and
 `go build ./... && go test -v ./...` here.
 
-`ci.yml` declares `deps: "parser support bnf abnf debug"`, so CI
-builds and links the sibling `main` checkouts of the grammar toolchain:
-the TypeScript suite compiles the grammar again to check that
-`semver-grammar.json` is current, so it fails when the compiler on
-`main` emits something the committed file does not hold.
+`ci.yml` declares no `deps`, so the shared workflow clones and links no
+other repository: npm resolves the grammar toolchain from the registry,
+and Go its modules from the module proxy, at the versions this
+repository's manifests name. The TypeScript suite compiles the grammar
+again with the `@tabnas/abnf` release npm resolves, to check that
+`semver-grammar.json` is current, so it fails when that release emits
+something the committed file does not hold.
 The clib release workflow publishes artifacts as `libtabnassemver`, and
 the npm release workflow checks and publishes `@tabnas/semver`.
 
 [`.github/workflows/rust.yml`](.github/workflows/rust.yml) is the Rust
-gate, and it is live. It clones the sibling checkouts the crate
-resolves by path (and `abnf` and `bnf`, which the crate no longer
-needs), pins the toolchain to the MSRV in `rs/Cargo.toml`, and
-runs `ci/rust/run.sh`, which is the same script a contributor runs
-locally.
+gate, and it is live. It checks out this repository alone, pins the
+toolchain to the MSRV in `rs/Cargo.toml`, and runs `ci/rust/run.sh`,
+which is the same script a contributor runs locally; cargo takes every
+crate from crates.io, at the versions `rs/Cargo.lock` records.
 The prose gate, [`.github/workflows/docs.yml`](.github/workflows/docs.yml),
 is live and covers `rs/README.md`. See [`ci/README.md`](ci/README.md).
 
